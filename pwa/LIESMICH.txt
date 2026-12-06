@@ -1,0 +1,43 @@
+Winkelmessung – installierbare Web-App (PWA)
+============================================
+
+Inhalt
+  index.html, app.js, sw.js, manifest.webmanifest, Icons
+
+Was die App tut
+  Misst Gelenkwinkel und Bewegungsausmass ueber den Lagesensor des Geraets.
+  Alle Messungen liegen ausschliesslich im Browserspeicher des Geraets
+  (localStorage). Es gibt keinen Server-Upload, keine Konten, keine Tracker.
+  Der Webserver liefert nur einmalig die Dateien aus.
+
+Voraussetzung
+  Die Dateien muessen ueber HTTPS ausgeliefert werden. Ohne HTTPS geben iOS
+  und Android weder den Lagesensor noch die Installation frei. localhost
+  gilt ebenfalls als sicher.
+
+Bereitstellen (Beispiel Caddy)
+  1. Ordner auf den Server kopieren, z. B. nach /var/www/winkel
+  2. Caddyfile:
+         winkel.deine-domain.de {
+             root * /var/www/winkel
+             file_server
+         }
+  3. caddy reload – Caddy holt das Zertifikat automatisch.
+
+Installieren auf dem Handy
+  iOS (Safari):     Teilen-Symbol -> "Zum Home-Bildschirm"
+  Android (Chrome): Menue -> "App installieren"
+  Danach laeuft die App offline mit eigenem Icon.
+
+Aktualisieren
+  Dateien auf dem Server ersetzen und in sw.js die Zeile
+      var CACHE='winkel-v1';
+  auf 'winkel-v2' usw. hochzaehlen. Sonst serviert der Service Worker
+  weiter die alte Version.
+
+Daten sichern
+  In der Liste "Als CSV sichern". Beim Loeschen der App oder der
+  Websitedaten sind die Messungen weg.
+
+Hinweis
+  Kein Medizinprodukt, keine validierte Messung.

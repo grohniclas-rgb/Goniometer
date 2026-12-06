@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f6feb">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Winkel">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Winkelmessung</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--ink:#14181d;--mut:#6b7480;--line:#e3e6ea;--acc:#1f6feb;--ok:#19794a;--warn:#9a5b00;--r:14px}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1215;--card:#191d22;--ink:#eef1f4;--mut:#99a3af;--line:#2a3038;--acc:#5a9bff;--ok:#49c187;--warn:#e0a44a}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);overscroll-behavior-y:none}
+.wrap{max-width:560px;margin:0 auto;padding:12px 14px 32px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
+.mut{color:var(--mut);font-size:13px}
+button{font:inherit;cursor:pointer}
+.btn{display:block;width:100%;padding:14px;border-radius:12px;border:1px solid var(--acc);background:var(--acc);color:#fff;font-weight:600;margin-top:8px}
+.btn.sec{background:transparent;color:var(--acc)}
+.btn.ghost{background:transparent;color:var(--mut);border-color:var(--line)}
+.btn:disabled{opacity:.45}
+.row{display:flex;gap:8px}.row .btn{margin-top:0}
+.hide{display:none!important}
+.seg{display:flex;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:4px}
+.seg button{flex:1;padding:9px 4px;border:0;border-radius:7px;background:transparent;color:var(--mut);font-size:13px;font-weight:600}
+.seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.14)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+header{display:flex;align-items:center;justify-content:space-between;margin:2px 0 12px}
+header h1{font-size:18px;margin:0;font-weight:650}
+.tabs{display:flex;gap:6px}
+.tabs button{padding:7px 13px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--mut);font-size:13px;font-weight:600}
+.tabs button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+</style>
+<header>
+  <h1>Winkelmessung</h1>
+  <nav class="tabs" role="group" aria-label="Ansicht">
+    <button data-tab="mess" aria-pressed="true">Messen</button>
+    <button data-tab="liste" aria-pressed="false">Liste</button>
+  </nav>
+</header>
+
+<style>
+#gate p{margin:0 0 6px}
+.err{color:var(--warn);font-size:14px;margin-top:10px}
+</style>
+<section class="card" id="gate">
+  <p><strong>Sensor freigeben</strong></p>
+  <p class="mut">Die App liest den Lagesensor des Geräts. iOS fragt einmalig um Erlaubnis. Es werden keine Daten übertragen.</p>
+  <button class="btn" id="gateBtn">Sensor starten</button>
+  <p class="err hide" id="gateErr"></p>
+</section>
+
+<div id="viewMess" class="hide">
+<style>
+#live{text-align:center}
+#live .seg{margin-bottom:12px}
+.big{font-variant-numeric:tabular-nums;font-size:70px;line-height:1;font-weight:600;letter-spacing:-2px}
+.big small{font-size:26px;font-weight:500;color:var(--mut);letter-spacing:0}
+.sub{font-size:13px;color:var(--mut);margin-top:6px;min-height:36px}
+.stab{display:inline-block;margin-top:4px;font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--mut)}
+.stab[data-s="ruhig"]{color:var(--ok);border-color:var(--ok)}
+.stab[data-s="bewegt"]{color:var(--warn);border-color:var(--warn)}
+</style>
+<section class="card" id="live">
+  <div class="seg" role="group" aria-label="Lage des Geräts">
+    <button data-ax="y" aria-pressed="true">Längs</button>
+    <button data-ax="x" aria-pressed="false">Quer</button>
+    <button data-ax="z" aria-pressed="false">Flach</button>
+  </div>
+  <div class="big" id="val">--<small>°</small></div>
+  <div class="sub" id="sub">Neigung gegen die Senkrechte</div>
+  <span class="stab" id="stab" data-s="ruhig">ruhig</span>
+</section>
+
+<style>
+.step{font-size:14px;margin:10px 0 0;color:var(--mut);min-height:38px}
+.res{margin-top:12px;padding:12px;border:1px dashed var(--line);border-radius:12px}
+.res .n{font-size:36px;font-weight:600;font-variant-numeric:tabular-nums}
+.res .alt{font-size:13px;color:var(--mut);margin-top:2px}
+</style>
+<section class="card">
+  <div class="seg" role="group" aria-label="Messart">
+    <button data-mode="two" aria-pressed="true">Zwei Lagen</button>
+    <button data-mode="rom" aria-pressed="false">Bewegungsausmaß</button>
+  </div>
+  <p class="step" id="step"></p>
+  <button class="btn" id="capBtn">Lage 1 übernehmen</button>
+  <button class="btn ghost" id="resetBtn">Zurücksetzen</button>
+  <div class="res hide" id="res"></div>
+</section>
+
+<style>
+label.fl{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+input[type=text]{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips button{padding:7px 11px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--mut);font-size:13px}
+.chips button[aria-pressed="true"]{border-color:var(--acc);color:var(--acc)}
+</style>
+<section class="card">
+  <label class="fl" for="label">Gelenk und Bewegung</label>
+  <input type="text" id="label" list="presets" placeholder="z. B. Knie Flexion" autocomplete="off">
+  <datalist id="presets">
+    <option value="Schulter Flexion"><option value="Schulter Abduktion"><option value="Schulter Außenrotation"><option value="Schulter Innenrotation">
+    <option value="Ellbogen Flexion"><option value="Ellbogen Extension"><option value="Unterarm Supination"><option value="Unterarm Pronation">
+    <option value="Handgelenk Extension"><option value="Handgelenk Flexion">
+    <option value="HWS Rotation"><option value="HWS Seitneigung"><option value="LWS Flexion">
+    <option value="Hüfte Flexion"><option value="Hüfte Extension"><option value="Hüfte Abduktion">
+    <option value="Knie Flexion"><option value="Knie Extension">
+    <option value="OSG Dorsalextension"><option value="OSG Plantarflexion">
+  </datalist>
+  <div class="chips" role="group" aria-label="Seite">
+    <button data-side="re" aria-pressed="false">rechts</button>
+    <button data-side="li" aria-pressed="false">links</button>
+    <button data-side="" aria-pressed="true">ohne Seite</button>
+  </div>
+  <button class="btn sec" id="saveBtn" disabled>Messung speichern</button>
+</section>
+</div>
+
+<div id="viewListe" class="hide">
+<style>
+#items{margin:0;padding:0;list-style:none}
+#items li{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+#items li:last-child{border-bottom:0}
+#items .t{flex:1;font-size:14px;min-width:0}
+#items .t b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#items .t span{color:var(--mut);font-size:12px}
+#items .v{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+#items .x{border:0;background:transparent;color:var(--mut);font-size:20px;padding:2px 4px;line-height:1}
+.day{font-size:12px;color:var(--mut);font-weight:600;padding:12px 0 2px}
+.empty{color:var(--mut);font-size:14px;text-align:center;padding:24px 0}
+</style>
+<section class="card">
+  <ul id="items"></ul>
+  <p class="empty hide" id="empty">Noch keine Messungen gespeichert.</p>
+</section>
+<section class="card">
+  <div class="row"><button class="btn ghost" id="csvBtn">Als CSV sichern</button><button class="btn ghost" id="copyBtn">Kopieren</button></div>
+  <button class="btn ghost" id="clearBtn">Alle Messungen löschen</button>
+  <p class="mut" style="margin:10px 0 0">Alle Messungen liegen ausschließlich auf diesem Gerät (Browserspeicher der App). Nichts wird gesendet. Beim Löschen der App oder der Websitedaten sind sie weg – sichere wichtige Werte als CSV.</p>
+</section>
+</div>
+
+<style>#notes{font-size:13px;color:var(--mut)}#notes ul{margin:6px 0 0;padding-left:18px}#notes li{margin-bottom:5px}</style>
+<section class="card" id="notes">
+  <strong style="color:var(--ink)">Hinweise</strong>
+  <ul>
+    <li><em>Zwei Lagen:</em> Gerät an das proximale Segment anlegen, Lage 1 übernehmen, dann an das distale Segment, Lage 2 übernehmen.</li>
+    <li><em>Bewegungsausmaß:</em> Gerät bleibt am bewegten Segment. Nullstellung übernehmen, bewegen – der größte Ausschlag wird mitgeführt.</li>
+    <li>Beim Übernehmen wird über 0,7 s gemittelt, deshalb kurz still halten.</li>
+    <li>Kein Medizinprodukt, keine validierte Messung. Werte nicht mit einem geprüften Goniometer gleichsetzen.</li>
+  </ul>
+</section>
+
+</div>
+<script src="app.js"></script>
+</body>
+</html>

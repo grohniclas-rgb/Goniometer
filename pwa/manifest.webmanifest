@@ -1,0 +1,16 @@
+{
+  "name": "Winkelmessung",
+  "short_name": "Winkel",
+  "description": "Gelenkwinkel und Bewegungsausmass mit dem Lagesensor des Geraets messen. Alle Daten bleiben auf dem Geraet.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5f6f8",
+  "theme_color": "#1f6feb",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
